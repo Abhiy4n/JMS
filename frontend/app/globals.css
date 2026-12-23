@@ -3736,3 +3736,657 @@ html[data-jms-theme="dark"] .modal-backdrop {
     text-align: left;
   }
 }
+
+.source-mobile-overview,
+.source-mobile-pledges-section {
+  display: none;
+}
+
+@media (min-width: 768px) and (max-width: 1100px) {
+  .source-pledge-summary-wrap {
+    overflow-x: hidden;
+  }
+
+  .source-pledge-summary-wrap .data-table,
+  .source-pledges-table-wrap .source-account-table {
+    table-layout: fixed;
+  }
+
+  .source-pledge-summary-wrap .data-table th,
+  .source-pledge-summary-wrap .data-table td {
+    height: auto;
+    padding: 8px 7px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .source-pledge-summary-wrap .data-table th:first-child,
+  .source-pledge-summary-wrap .data-table tbody th {
+    width: 28%;
+  }
+
+  .source-pledge-summary-wrap .data-table tbody td {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .source-pledges-table-wrap {
+    overflow-x: hidden;
+  }
+
+  .source-pledges-table-wrap .source-account-table {
+    min-width: 0;
+  }
+
+  .source-pledges-table-wrap .source-account-table th,
+  .source-pledges-table-wrap .source-account-table td {
+    height: auto;
+    padding: 7px 4px;
+    font-size: 11px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .source-pledges-table-wrap .source-account-table th {
+    font-size: 10px;
+  }
+
+  .source-pledges-table-wrap .source-account-table .status-badge {
+    white-space: normal;
+  }
+}
+
+@media (min-width: 1101px) and (max-width: 1580px) {
+  .source-pledges-table-wrap {
+    overflow-x: hidden;
+  }
+
+  .source-pledges-table-wrap .source-account-table {
+    min-width: 0;
+    table-layout: fixed;
+  }
+
+  .source-pledges-table-wrap .source-account-table th,
+  .source-pledges-table-wrap .source-account-table td {
+    height: auto;
+    padding: 10px 8px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .source-pledges-table-wrap .source-account-table .status-badge {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 767px) {
+  .detail-heading,
+  .source-detail-panel,
+  .source-desktop-account-section {
+    display: none;
+  }
+
+  .source-mobile-overview {
+    display: block;
+    margin: 0 0 18px;
+  }
+
+  .source-mobile-overview,
+  .source-mobile-pledges-section {
+    --source-mobile-accent: var(--app-green);
+    --source-mobile-accent-wash: var(--app-green-wash);
+    --source-mobile-accent-contrast: var(--app-accent-contrast);
+  }
+
+  html[data-jms-theme="gold"] .source-mobile-overview,
+  html[data-jms-theme="gold"] .source-mobile-pledges-section {
+    --source-mobile-accent: var(--gold-deep);
+    --source-mobile-accent-wash: var(--gold-wash);
+    --source-mobile-accent-contrast: #fff;
+  }
+
+  .source-mobile-title {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .source-mobile-title h1 {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: var(--app-heading);
+    font-size: 22px;
+    line-height: 1.2;
+  }
+
+  .source-status-dot {
+    width: 9px;
+    height: 9px;
+    flex: 0 0 9px;
+    margin-left: 8px;
+    border-radius: 50%;
+    background: var(--app-muted);
+  }
+
+  .source-status-dot.is-active {
+    background: var(--app-green);
+  }
+
+  .source-mobile-terms {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    max-width: 100%;
+    padding: 5px 8px;
+    border-radius: 999px;
+    color: var(--source-mobile-accent);
+    background: var(--source-mobile-accent-wash);
+    font-size: 11px;
+  }
+
+  .source-mobile-terms svg {
+    width: 12px;
+    height: 12px;
+    flex: 0 0 12px;
+  }
+
+  .source-mobile-terms strong {
+    overflow-wrap: anywhere;
+    font-size: 10px;
+  }
+
+  .source-mobile-overview > .page-description {
+    margin: 8px 0 0;
+    font-size: 12px;
+  }
+
+  .source-mobile-contact {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px 16px;
+    margin-top: 8px;
+  }
+
+  .source-mobile-contact > a,
+  .source-mobile-address {
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    gap: 6px;
+    color: var(--app-muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .source-mobile-contact > a {
+    text-decoration: none;
+  }
+
+  .source-mobile-contact > a:hover {
+    color: var(--app-blue);
+  }
+
+  .source-mobile-contact svg {
+    width: 13px;
+    height: 13px;
+    flex: 0 0 13px;
+    color: var(--app-muted);
+  }
+
+  .source-mobile-pledges-section {
+    display: grid;
+    gap: 16px;
+    margin-top: 4px;
+  }
+
+  .source-mobile-totals-card {
+    padding: 16px;
+    border: 1px solid var(--app-border);
+    border-radius: 12px;
+    background: var(--app-surface);
+  }
+
+  .source-mobile-totals-header,
+  .source-mobile-total-hero,
+  .source-mobile-pledges-header,
+  .source-mobile-pledges-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .source-mobile-totals-header h2,
+  .source-mobile-pledges-title h2 {
+    margin: 0;
+    color: var(--app-text-strong);
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .source-mobile-totals-header > span {
+    color: var(--app-muted);
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  .source-mobile-total-hero {
+    align-items: flex-end;
+    margin-top: 14px;
+  }
+
+  .source-mobile-total-due {
+    display: grid;
+    min-width: 0;
+    gap: 4px;
+  }
+
+  .source-mobile-total-due > span {
+    color: var(--app-text);
+    font-size: 10px;
+    text-transform: uppercase;
+  }
+
+  .source-mobile-total-due > strong {
+    color: var(--app-text-strong);
+    font-size: 24px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .source-mobile-total-paid {
+    display: grid;
+    justify-items: end;
+    gap: 3px;
+    text-align: right;
+  }
+
+  .source-mobile-total-paid > span,
+  .source-mobile-total-paid > small {
+    color: var(--app-muted);
+    font-size: 10px;
+  }
+
+  .source-mobile-total-paid > span strong {
+    color: var(--app-green);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .source-mobile-progress {
+    height: 6px;
+    margin-top: 12px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--app-surface-muted);
+  }
+
+  .source-mobile-progress > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--app-green);
+    transition: width 180ms ease;
+  }
+
+  .source-mobile-total-breakdown {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .source-mobile-total-breakdown > div {
+    display: grid;
+    min-width: 0;
+    gap: 4px;
+    padding: 10px;
+    border-radius: 9px;
+    background: var(--app-surface-muted);
+  }
+
+  .source-mobile-total-breakdown > div > span,
+  .source-mobile-total-breakdown > div > small {
+    color: var(--app-muted);
+    font-size: 10px;
+  }
+
+  .source-mobile-total-breakdown > div > strong {
+    color: var(--app-text-strong);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .source-mobile-pledges-title {
+    justify-content: flex-start;
+  }
+
+  .source-mobile-pledges-count {
+    display: inline-grid;
+    min-width: 22px;
+    height: 22px;
+    place-items: center;
+    padding: 0 6px;
+    border-radius: 999px;
+    color: var(--app-muted);
+    background: var(--app-surface-muted);
+    font-size: 10px;
+    font-weight: 650;
+  }
+
+  .source-mobile-expand-all {
+    min-height: 36px;
+    padding: 4px 0 4px 8px;
+    border: 0;
+    color: var(--source-mobile-accent);
+    background: transparent;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 650;
+    cursor: pointer;
+  }
+
+  .source-mobile-expand-all:disabled {
+    opacity: .5;
+    cursor: default;
+  }
+
+  .source-mobile-pledge-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: -8px;
+  }
+
+  .source-mobile-pledge-filter {
+    min-height: 30px;
+    padding: 4px 10px;
+    border: 1px solid var(--app-border);
+    border-radius: 999px;
+    color: var(--app-text);
+    background: var(--app-surface);
+    font: inherit;
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .source-mobile-pledge-filter[aria-pressed="true"] {
+    border-color: var(--source-mobile-accent);
+    color: var(--source-mobile-accent-contrast);
+    background: var(--source-mobile-accent);
+  }
+
+  .source-mobile-pledge-search {
+    display: flex;
+    min-width: 0;
+    min-height: 38px;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+    border: 1px solid var(--app-border);
+    border-radius: 10px;
+    color: var(--app-muted);
+    background: var(--app-surface);
+  }
+
+  .source-mobile-pledge-search:focus-within {
+    border-color: var(--source-mobile-accent);
+    box-shadow: 0 0 0 3px var(--app-focus-ring);
+  }
+
+  .source-mobile-pledge-search > svg {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 15px;
+  }
+
+  .source-mobile-pledge-search input {
+    width: 100%;
+    min-width: 0;
+    min-height: 34px;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    color: var(--app-text-strong);
+    background: transparent;
+    box-shadow: none;
+    font: inherit;
+    font-size: 12px;
+  }
+
+  .source-mobile-pledge-search input::placeholder {
+    color: var(--app-subtle);
+  }
+
+  .source-mobile-pledge-search input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  .source-mobile-pledge-search > button {
+    display: grid;
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: var(--app-muted);
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .source-mobile-pledge-search > button:hover {
+    color: var(--app-text-strong);
+    background: var(--app-surface-muted);
+  }
+
+  .source-mobile-pledge-search > button svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .source-mobile-pledge-list {
+    display: grid;
+    max-height: 322px;
+    gap: 8px;
+    margin: -8px 0 0;
+    overflow-y: auto;
+    padding: 0;
+    list-style: none;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--app-subtle) transparent;
+    scrollbar-width: thin;
+  }
+
+  .source-mobile-pledge-list:focus-visible {
+    outline: 2px solid var(--source-mobile-accent);
+    outline-offset: 2px;
+  }
+
+  .source-mobile-pledge-card {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--app-border);
+    border-radius: 10px;
+    background: var(--app-surface);
+  }
+
+  .source-mobile-pledge-trigger {
+    display: grid;
+    width: 100%;
+    min-height: 56px;
+    grid-template-columns: 8px minmax(0, 1fr) auto 16px;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 10px;
+    border: 0;
+    color: var(--app-text-strong);
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .source-mobile-pledge-trigger:focus-visible {
+    outline: 2px solid var(--source-mobile-accent);
+    outline-offset: -3px;
+  }
+
+  .source-mobile-pledge-copy {
+    position: absolute;
+    z-index: 1;
+    top: 9px;
+    left: 28px;
+    display: inline-flex;
+    max-width: calc(100% - 180px);
+    min-height: 18px;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    color: var(--app-text-strong);
+    background: var(--app-surface);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .source-mobile-pledge-copy .source-mobile-pledge-code {
+    max-width: 100%;
+  }
+
+  .source-mobile-pledge-copy svg {
+    width: 12px;
+    height: 12px;
+    flex: 0 0 12px;
+    color: var(--source-mobile-accent);
+  }
+
+  .source-mobile-pledge-copy:hover {
+    color: var(--source-mobile-accent);
+  }
+
+  .source-mobile-pledge-copy:focus-visible {
+    border-radius: 3px;
+    outline: 2px solid var(--source-mobile-accent);
+    outline-offset: 2px;
+  }
+
+  .source-mobile-pledge-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--app-muted);
+  }
+
+  .source-mobile-pledge-dot.is-active {
+    background: var(--app-green);
+  }
+
+  .source-mobile-pledge-identity {
+    display: grid;
+    min-width: 0;
+    gap: 2px;
+  }
+
+  .source-mobile-pledge-code {
+    overflow: hidden;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .source-mobile-pledge-meta {
+    overflow: hidden;
+    color: var(--app-muted);
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .source-mobile-pledge-due {
+    color: var(--app-text-strong);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 650;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .source-mobile-pledge-chevron {
+    width: 15px;
+    height: 15px;
+    color: var(--app-muted);
+    transition: transform 150ms ease;
+  }
+
+  .source-mobile-pledge-trigger[aria-expanded="true"] .source-mobile-pledge-chevron {
+    transform: rotate(180deg);
+  }
+
+  .source-mobile-pledge-details {
+    padding: 9px 10px 10px;
+    border-top: 1px solid var(--app-border-soft);
+    background: var(--app-surface-muted);
+  }
+
+  .source-mobile-pledge-details[hidden] {
+    display: none;
+  }
+
+  .source-mobile-pledge-details dl {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+    margin: 0;
+  }
+
+  .source-mobile-pledge-details dl > div {
+    min-width: 0;
+  }
+
+  .source-mobile-pledge-details dt {
+    color: var(--app-muted);
+    font-size: 9px;
+    line-height: 1.25;
+  }
+
+  .source-mobile-pledge-details dd {
+    margin: 4px 0 0;
+    color: var(--app-text-strong);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+  }
+
+  .source-mobile-pledge-link {
+    display: inline-block;
+    margin-top: 9px;
+    color: var(--source-mobile-accent);
+    font-size: 10px;
+    font-weight: 650;
+    text-decoration: none;
+  }
+
+  .source-mobile-pledge-link:hover {
+    text-decoration: underline;
+  }
+
+  .source-mobile-pledge-empty {
+    padding: 12px 0;
+    color: var(--app-muted);
+    font-size: 12px;
+  }
+}
