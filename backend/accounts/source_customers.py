@@ -13,9 +13,10 @@ def sync_source_customer(source):
         # Reuse an existing ID and its financial relationships, never match names.
         customer = Customer.objects.filter(business_source=source).order_by("id").first()
     if customer is None:
-        customer = Customer(business_source=source)
+        customer = Customer(business_source=source, created_by=source.created_by)
     customer.source_entry = source
     customer.business_source = source
+    customer.created_by = source.created_by
     customer.name = source.name
     customer.phone = source.phone
     customer.email = source.email

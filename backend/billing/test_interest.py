@@ -17,7 +17,7 @@ class CreditInterestTests(APITestCase):
         self.start = date(2026, 8, 1)
 
     def issue(self, kind="INDIVIDUAL", amount="100000.00", paid="0.00", **customer_terms):
-        customer = Customer.objects.create(name="Credit customer", customer_type=kind, **customer_terms)
+        customer = Customer.objects.create(name="Credit customer", customer_type=kind, created_by=self.user, **customer_terms)
         response = self.client.post(reverse("bill-list"), {
             "bill_number": f"CREDIT-{Bill.objects.count() + 1}", "customer": customer.id,
             "bill_date": self.start.isoformat(), "amount_paid": paid,
@@ -138,6 +138,6 @@ class CreditInterestTests(APITestCase):
 
     def test_issued_bill_rejects_changed_date_customer_and_payment_reversal(self):
         bill = self.issue(paid="100.00")
-        other = Customer.objects.create(name="Other customer")
+        other = Customer.objects.create(name="Other customer", created_by=self.user)
         for payload in ({"bill_date": "2026-09-01"}, {"customer": other.id}, {"amount_paid": "0.00"}):
             self.assertEqual(self.client.patch(reverse("bill-detail", args=[bill.id]), payload, format="json").status_code, 400)

@@ -9,9 +9,9 @@ from .models import Bill
 
 class CustomerPortfolioTests(APITestCase):
     def setUp(self):
-        user = User.objects.create_user(email="portfolio@example.com", name="Portfolio tester", password="test-password-123")
-        self.client.force_authenticate(user)
-        self.customer = Customer.objects.create(name="Portfolio customer")
+        self.user = User.objects.create_user(email="portfolio@example.com", name="Portfolio tester", password="test-password-123")
+        self.client.force_authenticate(self.user)
+        self.customer = Customer.objects.create(name="Portfolio customer", created_by=self.user)
 
     def bill(self, transaction_type="SALE", amount="100000.00", paid="0.00", **overrides):
         payload = {"bill_number": f"PORTFOLIO-{Bill.objects.count() + 1}", "customer": self.customer.id,
@@ -55,7 +55,7 @@ class CustomerPortfolioTests(APITestCase):
         self.assertEqual(account["summary"]["remaining_balance"], "-30000.00")
 
     def test_source_governs_new_interest_and_existing_bill_terms_stay_frozen(self):
-        source = BusinessSource.objects.create(name="Company", source_type="COMPANY", market_segment="Wholesale", pan_vat_number="123456789")
+        source = BusinessSource.objects.create(name="Company", source_type="COMPANY", market_segment="Wholesale", pan_vat_number="123456789", created_by=self.user)
         self.customer.business_source = source
         self.customer.save()
         issued = self.bill()
@@ -73,7 +73,7 @@ class CustomerPortfolioTests(APITestCase):
 
     def test_portfolios_are_scoped_to_customer(self):
         self.bill()
-        other = Customer.objects.create(name="Another customer")
+        other = Customer.objects.create(name="Another customer", created_by=self.user)
         account = self.client.get(reverse("customer-account", args=[other.id])).data
         self.assertEqual(account["bills"], [])
         self.assertEqual(account["summary"]["total_bought"], "0.00")

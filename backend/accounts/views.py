@@ -203,9 +203,17 @@ class BusinessSourceListCreateView(generics.ListCreateAPIView):
         return [permissions.IsAuthenticated()]
 
     def get_queryset(self):
-        queryset = BusinessSource.objects.annotate(
-            customer_count=Count("customers", distinct=True),
-            has_pledges=Count("pledges", distinct=True),
+        queryset = BusinessSource.objects.filter(created_by=self.request.user).annotate(
+            customer_count=Count(
+                "customers",
+                filter=Q(customers__created_by=self.request.user),
+                distinct=True,
+            ),
+            has_pledges=Count(
+                "pledges",
+                filter=Q(pledges__customer__created_by=self.request.user),
+                distinct=True,
+            ),
         ).prefetch_related("term_edit_logs")
         search = self.request.query_params.get("search", "").strip()
         if search:
@@ -240,16 +248,16 @@ class BusinessSourceSummaryView(APIView):
 
     def get(self, request):
         return Response({
-            "total_sources": BusinessSource.objects.count(),
-            "total_linked_customers": Customer.objects.filter(business_source__isnull=False).count(),
+            "total_sources": BusinessSource.objects.filter(created_by=request.user).count(),
+            "total_linked_customers": Customer.objects.filter(
+                created_by=request.user,
+                business_source__isnull=False,
+            ).count(),
         })
 
 
 class BusinessSourceDetailView(generics.RetrieveUpdateDestroyAPIView):
-    queryset = BusinessSource.objects.annotate(
-        customer_count=Count("customers", distinct=True),
-        has_pledges=Count("pledges", distinct=True),
-    ).prefetch_related("term_edit_logs")
+    queryset = BusinessSource.objects.prefetch_related("term_edit_logs")
     serializer_class = BusinessSourceSerializer
     permission_classes = [permissions.IsAuthenticated]
 
@@ -257,6 +265,20 @@ class BusinessSourceDetailView(generics.RetrieveUpdateDestroyAPIView):
         if self.request.method in permissions.SAFE_METHODS:
             return [permissions.IsAuthenticated()]
         return [permissions.IsAuthenticated(), IsBusinessSourceManager()]
+
+    def get_queryset(self):
+        return super().get_queryset().filter(created_by=self.request.user).annotate(
+            customer_count=Count(
+                "customers",
+                filter=Q(customers__created_by=self.request.user),
+                distinct=True,
+            ),
+            has_pledges=Count(
+                "pledges",
+                filter=Q(pledges__customer__created_by=self.request.user),
+                distinct=True,
+            ),
+        )
 
     @transaction.atomic
     def destroy(self, request, *args, **kwargs):
@@ -287,7 +309,7 @@ class CustomerListCreateView(generics.ListCreateAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        queryset = Customer.objects.select_related("business_source")
+        queryset = Customer.objects.filter(created_by=self.request.user).select_related("business_source")
         search = self.request.query_params.get("search", "").strip()
         source_id = self.request.query_params.get("business_source", "").strip()
         customer_type = self.request.query_params.get("customer_type", "").strip()
@@ -322,10 +344,17 @@ class CustomerListCreateView(generics.ListCreateAPIView):
             return queryset.order_by(Lower("name").desc(), "id")
         raise serializers.ValidationError({"ordering": "Choose first_added, recently_added, name_asc or name_desc."})
 
+    def perform_create(self, serializer):
+        serializer.save(created_by=self.request.user)
+
 
 class CustomerDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Customer.objects.select_related("business_source")
     serializer_class = CustomerSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return super().get_queryset().filter(created_by=self.request.user)
 
     @transaction.atomic
     def destroy(self, request, *args, **kwargs):
@@ -341,10 +370,12 @@ class CustomerDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 class CustomerTypeListView(APIView):
     """The three fixed types are product configuration, not seeded customers."""
+    permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
+        customers = Customer.objects.filter(created_by=request.user)
         return Response([
-            {"code": code, "name": label, "customer_count": Customer.objects.filter(customer_type=code).count(),
+            {"code": code, "name": label, "customer_count": customers.filter(customer_type=code).count(),
              "period_days": 15 if code == Customer.Type.COMPANY else 30,
              "interest_amount": None if code == Customer.Type.DYNAMIC else "2000.00",
              "credit_basis": None if code == Customer.Type.DYNAMIC else "100000.00"}

@@ -49,6 +49,7 @@ class BusinessSourceCustomerLinkTests(APITestCase):
         source = BusinessSource.objects.create(
             name="Facebook",
             channel_type=BusinessSource.ChannelType.MARKETING,
+            created_by=self.user,
         )
 
         response = self.client.post(
@@ -114,6 +115,7 @@ class BusinessSourceCustomerLinkTests(APITestCase):
         source = BusinessSource.objects.create(
             name="Website",
             channel_type=BusinessSource.ChannelType.MARKETING,
+            created_by=self.user,
         )
 
         for payload in (
@@ -155,6 +157,7 @@ class BusinessSourceCustomerLinkTests(APITestCase):
         source = BusinessSource.objects.create(
             name="Referral",
             channel_type=BusinessSource.ChannelType.REFERRAL,
+            created_by=self.user,
         )
 
         response = self.client.post(

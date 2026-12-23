@@ -47,3 +47,13 @@ python manage.py cleanup_auth_activity
 
 Authenticated endpoints are available under `/api/auth/`: `sessions/`,
 `sessions/<id>/revoke/`, `sessions/revoke-others/`, and `logout/`.
+
+## Business data ownership
+
+Business sources and customers are owned by the user who created them. Bills,
+credits, pledge records, and customer folios inherit access through their
+customer or business-source relationships; API lists, details, summaries, and
+related-object inputs are scoped to the authenticated owner. The ownership
+migration backfills linked customers from their business source. Historical
+customers without an identifiable owner remain unassigned and are not exposed
+through authenticated business-data APIs.

@@ -19,11 +19,13 @@ class BillApiTests(APITestCase):
         self.source = BusinessSource.objects.create(
             name="Bill referral",
             channel_type=BusinessSource.ChannelType.REFERRAL,
+            created_by=self.user,
         )
         self.customer = Customer.objects.create(
             business_source=self.source,
             name="Asha Rai",
             phone="9800000000",
+            created_by=self.user,
         )
         self.client.force_authenticate(user=self.user)
 
@@ -278,10 +280,12 @@ class BillApiTests(APITestCase):
         other_source = BusinessSource.objects.create(
             name="Other bill source",
             channel_type=BusinessSource.ChannelType.DIRECT,
+            created_by=self.user,
         )
         other_customer = Customer.objects.create(
             business_source=other_source,
             name="Other bill customer",
+            created_by=self.user,
         )
         self.create_bill(bill_number="BILL-1002", customer=other_customer.id)
         bill = Bill.objects.get(bill_number="BILL-1001")

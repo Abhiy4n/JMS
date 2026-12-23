@@ -151,12 +151,20 @@ class BillListFilterSerializer(serializers.Serializer):
     date_to = serializers.DateField(required=False)
 
     def validate_customer(self, value):
-        if not Customer.objects.filter(pk=value).exists():
+        queryset = Customer.objects.filter(pk=value)
+        request = self.context.get("request")
+        if request and request.user.is_authenticated:
+            queryset = queryset.filter(created_by=request.user)
+        if not queryset.exists():
             raise serializers.ValidationError("Customer does not exist.")
         return value
 
     def validate_business_source(self, value):
-        if not BusinessSource.objects.filter(pk=value).exists():
+        queryset = BusinessSource.objects.filter(pk=value)
+        request = self.context.get("request")
+        if request and request.user.is_authenticated:
+            queryset = queryset.filter(created_by=request.user)
+        if not queryset.exists():
             raise serializers.ValidationError("Business source does not exist.")
         return value
 
@@ -244,6 +252,15 @@ class BillSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         )
+
+    def get_fields(self):
+        fields = super().get_fields()
+        request = self.context.get("request")
+        if request and request.user.is_authenticated:
+            fields["customer"].queryset = Customer.objects.filter(
+                created_by=request.user,
+            )
+        return fields
 
     def validate(self, attrs):
         bill = self.instance

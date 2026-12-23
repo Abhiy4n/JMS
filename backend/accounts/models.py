@@ -5,6 +5,7 @@ from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, Permis
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.db.models.functions import Lower
 from django.utils import timezone
 
 
@@ -166,7 +167,7 @@ class BusinessSource(models.Model):
         ACTIVE = "ACTIVE", "Active"
         INACTIVE = "INACTIVE", "Inactive"
 
-    name = models.CharField(max_length=255, unique=True)
+    name = models.CharField(max_length=255)
     # Source identity and market segment are independent of customer contacts.
     source_type = models.CharField(max_length=16, choices=Type.choices, default=Type.INDIVIDUAL)
     phone = models.CharField(max_length=10, blank=True)
@@ -227,6 +228,13 @@ class BusinessSource(models.Model):
 
     class Meta:
         ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(
+                Lower("name"),
+                "created_by",
+                name="unique_business_source_name_per_owner",
+            ),
+        ]
 
     def __str__(self):
         return self.name
@@ -312,6 +320,13 @@ class Customer(models.Model):
         null=True,
         blank=True,
     )
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        related_name="customers_created",
+        null=True,
+        blank=True,
+    )
     customer_type = models.CharField(max_length=16, choices=Type.choices, default=Type.INDIVIDUAL)
     # Dynamic terms mean rupees of interest per this credit basis per 30 days.
     monthly_interest_amount = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
@@ -325,6 +340,27 @@ class Customer(models.Model):
 
     class Meta:
         ordering = ["name", "id"]
+
+    def save(self, *args, **kwargs):
+        source_ids = {self.business_source_id, self.source_entry_id} - {None}
+        source_owner_ids = set(
+            BusinessSource.objects.filter(pk__in=source_ids).values_list(
+                "created_by_id",
+                flat=True,
+            )
+        )
+        if len(source_owner_ids) > 1:
+            raise ValidationError("A customer and its Business Source must have the same owner.")
+        if source_owner_ids:
+            source_owner_id = source_owner_ids.pop()
+            if source_owner_id is not None:
+                if self.created_by_id not in (None, source_owner_id):
+                    raise ValidationError("A customer and its Business Source must have the same owner.")
+                add_owner = self.created_by_id is None
+                self.created_by_id = source_owner_id
+                if add_owner and kwargs.get("update_fields") is not None:
+                    kwargs["update_fields"] = {*kwargs["update_fields"], "created_by"}
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.name

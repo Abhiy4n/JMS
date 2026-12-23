@@ -30,6 +30,13 @@ from .serializers import (
 )
 
 
+def user_pledges(user):
+    return Pledge.objects.filter(
+        customer__created_by=user,
+        business_source__created_by=user,
+    )
+
+
 class IsStaffMember(permissions.BasePermission):
     message = "Only staff members can perform this action."
 
@@ -64,12 +71,17 @@ class PledgeListCreateView(generics.ListCreateAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        queryset = Pledge.objects.select_related("customer", "business_source").prefetch_related(
+        queryset = user_pledges(self.request.user).select_related(
+            "customer", "business_source",
+        ).prefetch_related(
             "items", "payments", "edit_logs",
         )
         search = self.request.query_params.get("search", "").strip()
         filter_params = {key: value.strip() for key, value in self.request.query_params.items() if value.strip()}
-        filter_serializer = PledgeFilterSerializer(data=filter_params)
+        filter_serializer = PledgeFilterSerializer(
+            data=filter_params,
+            context={"request": self.request},
+        )
         filter_serializer.is_valid(raise_exception=True)
         filters = filter_serializer.validated_data
         if search:
@@ -103,7 +115,9 @@ class PledgeDetailView(generics.RetrieveUpdateAPIView):
         return [permissions.IsAuthenticated()]
 
     def get_queryset(self):
-        queryset = super().get_queryset()
+        queryset = user_pledges(self.request.user).select_related(
+            "customer", "business_source",
+        ).prefetch_related("items", "payments", "edit_logs")
         if self.request.method in ("PUT", "PATCH"):
             return queryset.select_for_update()
         return queryset
@@ -117,12 +131,18 @@ class PledgePaymentListCreateView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request, pledge_id):
-        pledge = get_object_or_404(Pledge.objects.prefetch_related("payments"), pk=pledge_id)
+        pledge = get_object_or_404(
+            user_pledges(request.user).prefetch_related("payments"),
+            pk=pledge_id,
+        )
         return Response(payment_history_representation(pledge))
 
     @transaction.atomic
     def post(self, request, pledge_id):
-        pledge = get_object_or_404(Pledge.objects.select_for_update(), pk=pledge_id)
+        pledge = get_object_or_404(
+            user_pledges(request.user).select_for_update(),
+            pk=pledge_id,
+        )
         serializer = PledgePaymentSerializer(
             data=request.data,
             context={"pledge": pledge, "request": request},
@@ -140,7 +160,10 @@ class PledgePaymentDueView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request, pledge_id):
-        pledge = get_object_or_404(Pledge.objects.prefetch_related("payments", "edit_logs"), pk=pledge_id)
+        pledge = get_object_or_404(
+            user_pledges(request.user).prefetch_related("payments", "edit_logs"),
+            pk=pledge_id,
+        )
         serializer = PledgePaymentDueSerializer(
             data=request.query_params,
             context={"pledge": pledge},
@@ -194,7 +217,7 @@ class PledgeFinancialSummaryView(APIView):
 
     def get(self, request, pledge_id):
         pledge = get_object_or_404(
-            Pledge.objects.prefetch_related("payments", "edit_logs"),
+            user_pledges(request.user).prefetch_related("payments", "edit_logs"),
             pk=pledge_id,
         )
         as_of = nepal_today()
@@ -208,7 +231,11 @@ class BusinessSourcePledgeSummaryView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request, source_id):
-        get_object_or_404(BusinessSource, pk=source_id)
+        get_object_or_404(
+            BusinessSource,
+            pk=source_id,
+            created_by=request.user,
+        )
         return Response(business_source_financial_summary(source_id, nepal_today()))
 
 
@@ -218,10 +245,12 @@ class PledgePaymentCorrectionView(APIView):
     @transaction.atomic
     def patch(self, request, payment_id):
         payment = get_object_or_404(
-            PledgePayment.objects.select_for_update().select_related("pledge"),
+            PledgePayment.objects.select_for_update().select_related("pledge").filter(
+                pledge__in=user_pledges(request.user),
+            ),
             pk=payment_id,
         )
-        pledge = Pledge.objects.select_for_update().get(pk=payment.pledge_id)
+        pledge = user_pledges(request.user).select_for_update().get(pk=payment.pledge_id)
         if pledge.status != Pledge.Status.ACTIVE:
             raise serializers.ValidationError({"detail": "Reopen the pledge before correcting or removing a payment."})
         if payment.is_voided:
@@ -304,7 +333,7 @@ class PledgeStatusView(APIView):
     @transaction.atomic
     def post(self, request, pledge_id):
         pledge = get_object_or_404(
-            Pledge.objects.select_for_update().prefetch_related("payments", "edit_logs"),
+            user_pledges(request.user).select_for_update().prefetch_related("payments", "edit_logs"),
             pk=pledge_id,
         )
         serializer = PledgeStatusSerializer(data=request.data, context={"pledge": pledge})

@@ -23,14 +23,19 @@ class BillListCreateView(generics.ListCreateAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        queryset = Bill.objects.select_related("customer", "customer__business_source").prefetch_related("items", "credit_adjustments")
+        queryset = Bill.objects.filter(
+            customer__created_by=self.request.user,
+        ).select_related("customer", "customer__business_source").prefetch_related("items", "credit_adjustments")
         search = self.request.query_params.get("search", "").strip()
         filter_params = {
             key: value.strip()
             for key, value in self.request.query_params.items()
             if value.strip()
         }
-        filter_serializer = BillListFilterSerializer(data=filter_params)
+        filter_serializer = BillListFilterSerializer(
+            data=filter_params,
+            context={"request": self.request},
+        )
         filter_serializer.is_valid(raise_exception=True)
         filters = filter_serializer.validated_data
 
@@ -64,6 +69,7 @@ class BillDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     def get_queryset(self):
         queryset = super().get_queryset()
+        queryset = queryset.filter(customer__created_by=self.request.user)
         if self.request.method in ("PATCH", "PUT"):
             # Serialize concurrent payment writes on databases supporting locks.
             queryset = queryset.select_for_update(of=("self",))
@@ -96,9 +102,14 @@ class BusinessSourceAccountFiltersSerializer(serializers.Serializer):
 
 class CustomerAccountView(APIView):
     """Customer credit totals and per-bill charges share the same calculation."""
+    permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request, customer_id):
-        customer = get_object_or_404(Customer, pk=customer_id)
+        customer = get_object_or_404(
+            Customer,
+            pk=customer_id,
+            created_by=request.user,
+        )
         bills = list(Bill.objects.filter(customer=customer).select_related("customer", "customer__business_source").prefetch_related("items", "credit_adjustments"))
         rows = BillSerializer(bills, many=True).data
         principal = sum((Decimal(row["credit"]["principal_due"]) for row in rows), Decimal("0.00"))
@@ -156,7 +167,11 @@ class BusinessSourceAccountView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request, source_id):
-        source = get_object_or_404(BusinessSource, pk=source_id)
+        source = get_object_or_404(
+            BusinessSource,
+            pk=source_id,
+            created_by=request.user,
+        )
         filters_serializer = BusinessSourceAccountFiltersSerializer(data=request.query_params)
         filters_serializer.is_valid(raise_exception=True)
         filters = filters_serializer.validated_data
@@ -164,6 +179,7 @@ class BusinessSourceAccountView(APIView):
         pledge_credits = list(
             CustomerCredit.objects.filter(
                 customer__business_source_id=source.id,
+                customer__created_by=request.user,
                 pledge__isnull=False,
             ).select_related("customer", "pledge").prefetch_related("payments")
         )
@@ -218,7 +234,11 @@ class BusinessSourceAccountView(APIView):
                 "balance": f"{pledge_running_balance:.2f}",
             })
 
-        source_bills = Bill.objects.filter(customer__business_source_id=source.id, transaction_type=Bill.TransactionType.SALE)
+        source_bills = Bill.objects.filter(
+            customer__business_source_id=source.id,
+            customer__created_by=request.user,
+            transaction_type=Bill.TransactionType.SALE,
+        )
         valid_bills = source_bills.exclude(
             status__in=(Bill.Status.DRAFT, Bill.Status.CANCELLED)
         )

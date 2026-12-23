@@ -216,15 +216,15 @@ class BusinessSourceIdentityTests(APITestCase):
         self.assertEqual(details.data["customer_count"], 3)
 
     def test_linking_existing_customer_overrides_customer_dynamic_terms(self):
-        source = BusinessSource.objects.create(name="Dynamic", source_type="DYNAMIC", market_segment="Trade", phone="9800000000", monthly_interest_amount=Decimal("1500"), interest_credit_basis=Decimal("50000"))
-        customer = Customer.objects.create(name="Existing")
+        source = BusinessSource.objects.create(name="Dynamic", source_type="DYNAMIC", market_segment="Trade", phone="9800000000", monthly_interest_amount=Decimal("1500"), interest_credit_basis=Decimal("50000"), created_by=self.user)
+        customer = Customer.objects.create(name="Existing", created_by=self.user)
         response = self.client.patch(reverse("customer-detail", args=[customer.id]), {"business_source": source.id}, format="json")
         self.assertEqual(response.status_code, 200, response.data)
         self.assertEqual(response.data["customer_type"], "DYNAMIC")
         self.assertEqual(response.data["monthly_interest_amount"], "1500.00")
 
     def test_type_filter_tracks_source_type_changes(self):
-        source = BusinessSource.objects.create(name="Linked source", source_type="INDIVIDUAL", market_segment="Retail", phone="9800000000")
+        source = BusinessSource.objects.create(name="Linked source", source_type="INDIVIDUAL", market_segment="Retail", phone="9800000000", created_by=self.user)
         Customer.objects.create(name="Linked", business_source=source, customer_type="INDIVIDUAL")
         response = self.client.patch(reverse("business-source-detail", args=[source.id]), {
             "source_type": "COMPANY", "pan_vat_number": "123456789", "address": "Kathmandu",
@@ -246,11 +246,11 @@ class BusinessSourceIdentityTests(APITestCase):
         from .models import Role
 
         source = self.create_source().data
-        member = User.objects.create_user(
-            email="member@example.com", name="Member", password="test-pass", role=Role.MEMBER,
-        )
+        member = self.user
+        member.role = Role.MEMBER
         member.is_staff = True
-        member.save(update_fields=("is_staff",))
+        member.is_superuser = False
+        member.save(update_fields=("role", "is_staff", "is_superuser"))
         self.client.force_authenticate(member)
         response = self.client.post(reverse("business-source-list"), {
             "name": "Forbidden", "phone": "9800000000", "address": "Kathmandu",
@@ -260,6 +260,11 @@ class BusinessSourceIdentityTests(APITestCase):
             "status": "INACTIVE",
         }, format="json")
         self.assertEqual(response.status_code, 403)
+        member.role = Role.ADMIN
+        member.is_staff = False
+        member.is_superuser = True
+        member.save(update_fields=("role", "is_staff", "is_superuser"))
+        self.client.force_authenticate(self.user)
 
     def test_edit_source_preserves_identity_customer_links_and_legacy_fields(self):
         created = self.create_source(channel_type="REFERRAL", description="Existing referral", status="INACTIVE")
@@ -326,8 +331,8 @@ class BusinessSourceIdentityTests(APITestCase):
 
     def test_delete_unassigned_source_never_deletes_unrelated_customers(self):
         # Legacy unassigned sources retain the existing deletion policy.
-        source = BusinessSource.objects.create(name="Legacy unassigned")
-        customer = Customer.objects.create(name="Unlinked customer")
+        source = BusinessSource.objects.create(name="Legacy unassigned", created_by=self.user)
+        customer = Customer.objects.create(name="Unlinked customer", created_by=self.user)
         detail = reverse("business-source-detail", args=[source.pk])
         self.assertEqual(self.client.delete(detail).status_code, 204)
         self.assertFalse(BusinessSource.objects.filter(pk=source.pk).exists())
@@ -365,7 +370,7 @@ class BusinessSourceIdentityTests(APITestCase):
         other = self.create_source(name="Other register").data["id"]
         Customer.objects.create(name="First", business_source_id=original)
         Customer.objects.create(name="Second", business_source_id=original, is_active=False)
-        Customer.objects.create(name="Unlinked")
+        Customer.objects.create(name="Unlinked", created_by=self.user)
         response = self.client.get(reverse("business-source-list"), {"search": "  REFERR  "})
         self.assertEqual(response.status_code, 200)
         self.assertEqual([source["id"] for source in response.data], [original])

@@ -3,7 +3,7 @@ from decimal import Decimal
 from django.db import transaction
 from django.db.models import Count, Sum
 from django.shortcuts import get_object_or_404
-from rest_framework import generics, serializers
+from rest_framework import generics, permissions, serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -11,10 +11,14 @@ from .models import BhakaPatra, BhakaPatraItem, Customer
 
 
 class CustomerBhakaPatraSummary(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
     def get(self, request):
         # Aggregate documents directly, without an item join that would multiply totals.
         # Directory search/type/order parameters intentionally do not scope these KPIs.
-        totals = BhakaPatra.objects.aggregate(count=Count("id"), amount=Sum("principal_amount"))
+        totals = BhakaPatra.objects.filter(
+            customer__created_by=request.user,
+        ).aggregate(count=Count("id"), amount=Sum("principal_amount"))
         return Response({"total_rakha_patra": totals["count"],
                          "total_amount": format(totals["amount"] or Decimal("0.00"), ".2f")})
 
@@ -61,14 +65,23 @@ class BhakaPatraSerializer(serializers.ModelSerializer):
 
 class CustomerBhakaPatraList(generics.ListCreateAPIView):
     serializer_class = BhakaPatraSerializer
+    permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
         # Fetch items with the list, avoiding a separate database query for every row.
-        customer = get_object_or_404(Customer, pk=self.kwargs["customer_id"])
+        customer = get_object_or_404(
+            Customer,
+            pk=self.kwargs["customer_id"],
+            created_by=self.request.user,
+        )
         return customer.bhaka_patras.prefetch_related("items")
 
     def perform_create(self, serializer):
-        customer = get_object_or_404(Customer, pk=self.kwargs["customer_id"])
+        customer = get_object_or_404(
+            Customer,
+            pk=self.kwargs["customer_id"],
+            created_by=self.request.user,
+        )
         if not customer.is_active:
             raise serializers.ValidationError({"customer_id": "Cannot add documents to an inactive customer."})
         serializer.save(customer=customer)
@@ -77,7 +90,11 @@ class CustomerBhakaPatraList(generics.ListCreateAPIView):
 class CustomerBhakaPatraDetail(generics.RetrieveUpdateAPIView):
     # Historical documents cannot be silently deleted through a generic endpoint.
     serializer_class = BhakaPatraSerializer
+    permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
         # Both URL IDs must match; a document cannot be opened under another customer.
-        return BhakaPatra.objects.filter(customer_id=self.kwargs["customer_id"]).prefetch_related("items")
+        return BhakaPatra.objects.filter(
+            customer_id=self.kwargs["customer_id"],
+            customer__created_by=self.request.user,
+        ).prefetch_related("items")

@@ -21,6 +21,15 @@ class CustomerCreditSerializer(serializers.ModelSerializer):
                   "credit_customer_type", "calculation", "financial_status", "created_at")
         read_only_fields = ("id", "customer_name", "pledge", "pledge_number", "credit_customer_type", "calculation", "financial_status", "created_at")
 
+    def get_fields(self):
+        fields = super().get_fields()
+        request = self.context.get("request")
+        if request and request.user.is_authenticated:
+            fields["customer"].queryset = Customer.objects.filter(
+                created_by=request.user,
+            )
+        return fields
+
     def validate_customer(self, value):
         if not value.is_active:
             raise serializers.ValidationError("Activate this customer before issuing new credit.")

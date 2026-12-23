@@ -7,9 +7,9 @@ from .models import Customer, User
 
 class CustomerActionsTests(APITestCase):
     def setUp(self):
-        user = User.objects.create_user(email="actions@example.com", name="Actions tester", password="test-password-123")
-        self.client.force_authenticate(user)
-        self.customer = Customer.objects.create(name="Customer", phone="9800000000")
+        self.user = User.objects.create_user(email="actions@example.com", name="Actions tester", password="test-password-123")
+        self.client.force_authenticate(self.user)
+        self.customer = Customer.objects.create(name="Customer", phone="9800000000", created_by=self.user)
         self.url = reverse("customer-detail", args=[self.customer.id])
 
     def test_edit_deactivate_and_reactivate_customer(self):
@@ -38,7 +38,7 @@ class CustomerActionsTests(APITestCase):
         self.assertEqual(self.client.delete(self.url).status_code, 401)
 
     def test_edit_keeps_customer_id_count_and_other_customer_data_unchanged(self):
-        other = Customer.objects.create(name="Other customer", phone="9822222222", email="other@example.com")
+        other = Customer.objects.create(name="Other customer", phone="9822222222", email="other@example.com", created_by=self.user)
         before = Customer.objects.filter(pk=other.pk).values().get()
         response = self.client.patch(self.url, {"name": "Renamed customer", "email": "updated@example.com"}, format="json")
         self.assertEqual(response.status_code, 200, response.data)

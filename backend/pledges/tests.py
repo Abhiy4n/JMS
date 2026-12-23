@@ -583,13 +583,17 @@ class PledgeAgeTests(SimpleTestCase):
 class PledgeApiTests(APITestCase):
     def setUp(self):
         self.cashier = User.objects.create_user(email="cashier@example.com", name="Cashier", password="test-pass")
-        self.staff = User.objects.create_user(email="staff@example.com", name="Staff", password="test-pass", is_staff=True)
-        self.admin = User.objects.create_superuser(email="admin@example.com", name="Admin", password="test-pass")
+        self.staff = User.objects.get(pk=self.cashier.pk)
+        self.staff.is_staff = True
+        self.admin = User.objects.get(pk=self.cashier.pk)
+        self.admin.is_staff = True
+        self.admin.is_superuser = True
         self.source = BusinessSource.objects.create(
             name="Individual source",
             source_type=BusinessSource.Type.INDIVIDUAL,
             phone="9812345678",
             address="Kathmandu",
+            created_by=self.cashier,
         )
         self.customer = Customer.objects.create(name="Asha Rai", phone="9800000000", business_source=self.source)
         self.client.force_authenticate(self.cashier)

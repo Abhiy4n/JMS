@@ -13,17 +13,16 @@ from .models import BhakaPatra, BusinessSource, Customer, Role, User
 class CustomerFolioTests(APITestCase):
     def setUp(self):
         self.user = User.objects.create_user(
-            email="folio@example.com", name="Folio", password="test-password-123", role=Role.MEMBER,
+            email="folio@example.com", name="Folio", password="test-password-123", role=Role.ADMIN,
         )
         self.client.force_authenticate(self.user)
-        self.admin = User.objects.create_superuser(email="folio-admin@example.com", name="Folio admin", password="test-pass")
 
     def source(self, **overrides):
         data = dict(name="Source entry", source_type="INDIVIDUAL", phone="9800000000", address="Kathmandu")
         data.update(overrides)
         if data["source_type"] == "DYNAMIC":
             data.update(upfront_percent="2.00", upfront_days=30, daily_percent="2.00", daily_divisor=30)
-        self.client.force_authenticate(self.admin)
+        self.client.force_authenticate(self.user)
         response = self.client.post(reverse("business-source-list"), data, format="json")
         self.client.force_authenticate(self.user)
         self.assertEqual(response.status_code, 201, response.data)
@@ -32,8 +31,8 @@ class CustomerFolioTests(APITestCase):
     def test_overall_totals_include_all_customers_once_and_ignore_directory_filters(self):
         url = reverse("customer-bhaka-patra-summary")
         self.assertEqual(self.client.get(url).data, {"total_rakha_patra": 0, "total_amount": "0.00"})
-        first = Customer.objects.create(name="First")
-        second = Customer.objects.create(name="Second", is_active=False)
+        first = Customer.objects.create(name="First", created_by=self.user)
+        second = Customer.objects.create(name="Second", is_active=False, created_by=self.user)
         record = BhakaPatra.objects.create(customer=first, reference="TOTAL-1", principal_amount="0.10", interest_amount="99.00")
         record.items.create(name="Ring", amount="0.05")
         record.items.create(name="Chain", amount="0.05")
@@ -46,9 +45,9 @@ class CustomerFolioTests(APITestCase):
     def test_customer_sorting_combines_search_and_stable_tie_breaks(self):
         from django.utils import timezone
         from datetime import timedelta
-        first = Customer.objects.create(name="beta")
-        second = Customer.objects.create(name="Alpha")
-        third = Customer.objects.create(name="alphabet")
+        first = Customer.objects.create(name="beta", created_by=self.user)
+        second = Customer.objects.create(name="Alpha", created_by=self.user)
+        third = Customer.objects.create(name="alphabet", created_by=self.user)
         now = timezone.now()
         Customer.objects.filter(pk__in=[first.pk, second.pk]).update(created_at=now)
         Customer.objects.filter(pk=third.pk).update(created_at=now + timedelta(seconds=1))
@@ -68,7 +67,7 @@ class CustomerFolioTests(APITestCase):
         self.assertEqual(customer.business_source_id, source.pk)
         for _ in range(3):
             self.assertEqual(self.client.get(reverse("customer-list")).status_code, 200)
-        self.client.force_authenticate(self.admin)
+        self.client.force_authenticate(self.user)
         response = self.client.patch(reverse("business-source-detail", args=[source.pk]),
                                      {"name": "Updated source", "phone": "9811111111"}, format="json")
         self.client.force_authenticate(self.user)
@@ -84,6 +83,8 @@ class CustomerFolioTests(APITestCase):
     def test_only_admins_can_create_edit_deactivate_or_delete_business_sources(self):
         source = self.source()
         detail = reverse("business-source-detail", args=[source.pk])
+        self.user.role = Role.MEMBER
+        self.user.save(update_fields=("role",))
 
         rejected_create = self.client.post(
             reverse("business-source-list"),
@@ -114,6 +115,8 @@ class CustomerFolioTests(APITestCase):
         self.assertFalse(BusinessSource.objects.filter(name="Unauthorized source").exists())
         self.assertFalse(BusinessSource.objects.filter(name="Unauthorized inline source").exists())
         self.assertFalse(Customer.objects.filter(name="Unauthorized contact").exists())
+        self.user.role = Role.ADMIN
+        self.user.save(update_fields=("role",))
 
     def test_dynamic_source_customer_can_be_deactivated_without_legacy_credit_terms(self):
         source = self.source(source_type="DYNAMIC", interest_type="PERCENTAGE", interest_percentage="2.5", days=30)
@@ -122,7 +125,7 @@ class CustomerFolioTests(APITestCase):
         self.assertEqual(response.status_code, 200, response.data)
         self.assertFalse(response.data["is_active"])
         self.assertEqual(self.client.delete(reverse("customer-detail", args=[customer.pk])).status_code, 409)
-        self.client.force_authenticate(self.admin)
+        self.client.force_authenticate(self.user)
         self.assertEqual(self.client.delete(reverse("business-source-detail", args=[source.pk])).status_code, 409)
         self.client.force_authenticate(self.user)
 
@@ -148,7 +151,7 @@ class CustomerFolioTests(APITestCase):
             Customer.objects.create(name="Duplicate", business_source=source, source_entry=source)
 
     def test_legacy_inline_source_creation_preserves_the_explicit_contact(self):
-        self.client.force_authenticate(self.admin)
+        self.client.force_authenticate(self.user)
         response = self.client.post(reverse("customer-list"), {
             "name": "Separate contact",
             "new_business_source": {
@@ -165,7 +168,7 @@ class CustomerFolioTests(APITestCase):
 
     def test_documents_persist_items_and_cannot_cross_customer_boundaries(self):
         customer = self.source().customer_entry
-        other = Customer.objects.create(name="Other")
+        other = Customer.objects.create(name="Other", created_by=self.user)
         url = reverse("customer-bhaka-patra-list", args=[customer.pk])
         payload = dict(reference="BP-actual-1", principal_amount="100.30", interest_amount="0.20",
                        items=[dict(name="Ring", quantity="1.000", rate="100.30", amount="100.30")])
@@ -189,7 +192,7 @@ class CustomerFolioTests(APITestCase):
         self.assertEqual(BhakaPatra.objects.count(), 1)
 
     def test_missing_interest_stays_unknown_and_invalid_values_roll_back(self):
-        customer = Customer.objects.create(name="Independent")
+        customer = Customer.objects.create(name="Independent", created_by=self.user)
         url = reverse("customer-bhaka-patra-list", args=[customer.pk])
         created = self.client.post(url, {"reference": "BP-unknown", "principal_amount": "0.10"}, format="json")
         self.assertEqual(created.status_code, 201, created.data)

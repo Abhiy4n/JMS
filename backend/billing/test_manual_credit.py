@@ -14,7 +14,7 @@ class ManualCreditTests(APITestCase):
     def setUp(self):
         self.user = User.objects.create_user(email="manual-credit@example.com", name="Credit tester", password="test-password-123")
         self.client.force_authenticate(self.user)
-        self.customer = Customer.objects.create(name="Credit customer")
+        self.customer = Customer.objects.create(name="Credit customer", created_by=self.user)
         self.start = date(2026, 8, 1)
 
     def issue(self, amount="100000.00", **overrides):
@@ -32,7 +32,7 @@ class ManualCreditTests(APITestCase):
                     self.assertEqual(Decimal(result["interest_accrued"]), Decimal(charge * periods))
 
     def test_company_source_terms_and_fifteen_days(self):
-        source = BusinessSource.objects.create(name="Company", source_type="COMPANY", pan_vat_number="123456789", market_segment="Retail")
+        source = BusinessSource.objects.create(name="Company", source_type="COMPANY", pan_vat_number="123456789", market_segment="Retail", created_by=self.user)
         self.customer.business_source = source
         self.customer.save()
         credit = self.issue()
@@ -41,7 +41,7 @@ class ManualCreditTests(APITestCase):
             self.assertEqual(calculate_customer_credit(credit, self.start + timedelta(days=day - 1))["interest_accrued"], accrued)
 
     def test_dynamic_source_terms_are_frozen(self):
-        source = BusinessSource.objects.create(name="Dynamic", source_type="DYNAMIC", phone="9800000000", market_segment="Trade", monthly_interest_amount=Decimal("1500"), interest_credit_basis=Decimal("50000"))
+        source = BusinessSource.objects.create(name="Dynamic", source_type="DYNAMIC", phone="9800000000", market_segment="Trade", monthly_interest_amount=Decimal("1500"), interest_credit_basis=Decimal("50000"), created_by=self.user)
         self.customer.business_source = source
         self.customer.save()
         credit = self.issue("75000.00")
@@ -54,6 +54,7 @@ class ManualCreditTests(APITestCase):
         source = BusinessSource.objects.create(
             name="Configured individual", source_type="INDIVIDUAL", phone="9800000000",
             interest_type="PERCENTAGE", interest_percentage=Decimal("2.0000"), days=30,
+            created_by=self.user,
         )
         self.customer.business_source = source
         self.customer.save()
@@ -76,6 +77,7 @@ class ManualCreditTests(APITestCase):
         source = BusinessSource.objects.create(
             name="Configured company", source_type="COMPANY", pan_vat_number="123456789",
             interest_type="PERCENTAGE", interest_percentage=Decimal("2.0000"), days=15,
+            created_by=self.user,
         )
         self.customer.business_source = source
         self.customer.save()
@@ -91,6 +93,7 @@ class ManualCreditTests(APITestCase):
         percentage_source = BusinessSource.objects.create(
             name="Dynamic percentage", source_type="DYNAMIC", phone="9800000000",
             interest_type="PERCENTAGE", interest_percentage=Decimal("3.5000"), days=10,
+            created_by=self.user,
         )
         self.customer.business_source = percentage_source
         self.customer.save()
@@ -104,6 +107,7 @@ class ManualCreditTests(APITestCase):
         fixed_source = BusinessSource.objects.create(
             name="Dynamic fixed", source_type="DYNAMIC", phone="9811111111",
             interest_type="FIXED_AMOUNT", interest_amount=Decimal("500.00"), days=7,
+            created_by=self.user,
         )
         self.customer.business_source = fixed_source
         self.customer.save()
@@ -160,7 +164,7 @@ class ManualCreditTests(APITestCase):
 
     def test_customer_filter_and_authentication(self):
         credit = self.issue()
-        other = Customer.objects.create(name="Other")
+        other = Customer.objects.create(name="Other", created_by=self.user)
         self.assertEqual(self.client.get(reverse("credit-list"), {"customer": other.id}).data, [])
         self.assertEqual(self.client.get(reverse("credit-list"), {"customer": "bad"}).status_code, 400)
         self.client.force_authenticate(None)

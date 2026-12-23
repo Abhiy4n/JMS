@@ -384,12 +384,20 @@ class PledgeFilterSerializer(serializers.Serializer):
     date_to = BSDateField(required=False)
 
     def validate_customer(self, value):
-        if not Customer.objects.filter(pk=value).exists():
+        queryset = Customer.objects.filter(pk=value)
+        request = self.context.get("request")
+        if request and request.user.is_authenticated:
+            queryset = queryset.filter(created_by=request.user)
+        if not queryset.exists():
             raise serializers.ValidationError("Customer does not exist.")
         return value
 
     def validate_business_source(self, value):
-        if not BusinessSource.objects.filter(pk=value).exists():
+        queryset = BusinessSource.objects.filter(pk=value)
+        request = self.context.get("request")
+        if request and request.user.is_authenticated:
+            queryset = queryset.filter(created_by=request.user)
+        if not queryset.exists():
             raise serializers.ValidationError("Business Source does not exist.")
         return value
 
@@ -478,6 +486,18 @@ class PledgeSerializer(serializers.ModelSerializer):
             "status_label", "calculation", "payments", "has_payments", "age", "edit_log", "created_at", "updated_at",
         )
 
+    def get_fields(self):
+        fields = super().get_fields()
+        request = self.context.get("request")
+        if request and request.user.is_authenticated:
+            fields["customer"].queryset = Customer.objects.filter(
+                created_by=request.user,
+            )
+            fields["business_source_id"].queryset = BusinessSource.objects.filter(
+                created_by=request.user,
+            )
+        return fields
+
     def get_status_label(self, obj):
         if obj.status == Pledge.Status.ACTIVE and obj.is_partially_paid:
             return "Partially Paid"
@@ -522,6 +542,12 @@ class PledgeSerializer(serializers.ModelSerializer):
         pledge = self.instance
         customer = attrs.get("customer", pledge.customer if pledge else None)
         source = attrs.get("business_source", pledge.business_source if pledge else None)
+        request = self.context.get("request")
+        if request and request.user.is_authenticated:
+            if customer is not None and customer.created_by_id != request.user.pk:
+                raise serializers.ValidationError({"customer": "Choose a customer from your account."})
+            if source is not None and source.created_by_id != request.user.pk:
+                raise serializers.ValidationError({"business_source_id": "Choose a Business Source from your account."})
         customer_changed = pledge is None or customer != pledge.customer
         if customer_changed:
             if customer is None or customer.business_source_id is None:

@@ -9,7 +9,6 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
-from rest_framework.validators import UniqueValidator
 
 from .models import (
     BUSINESS_SOURCE_TERM_PRESETS,
@@ -298,6 +297,15 @@ class CustomerSerializer(serializers.ModelSerializer):
     def validate_phone(self, value):
         return validate_customer_phone(value)
 
+    def get_fields(self):
+        fields = super().get_fields()
+        request = self.context.get("request")
+        if request and request.user.is_authenticated:
+            fields["business_source"].queryset = BusinessSource.objects.filter(
+                created_by=request.user,
+            )
+        return fields
+
     def validate_email(self, value):
         return validate_customer_email(value)
 
@@ -394,10 +402,7 @@ class BusinessSourceTermEditLogSerializer(serializers.ModelSerializer):
 
 
 class BusinessSourceSerializer(serializers.ModelSerializer):
-    name = serializers.CharField(max_length=255, validators=[UniqueValidator(
-        queryset=BusinessSource.objects.all(), lookup="iexact",
-        message="A business source with this name already exists.",
-    )])
+    name = serializers.CharField(max_length=255)
     customer_count = serializers.SerializerMethodField()
     has_pledges = serializers.SerializerMethodField()
     term_edit_log = BusinessSourceTermEditLogSerializer(source="term_edit_logs", many=True, read_only=True)
@@ -457,12 +462,12 @@ class BusinessSourceSerializer(serializers.ModelSerializer):
     def get_customer_count(self, obj):
         if hasattr(obj, "customer_count"):
             return obj.customer_count
-        return obj.customers.count()
+        return obj.customers.filter(created_by=obj.created_by).count()
 
     def get_has_pledges(self, obj):
         if hasattr(obj, "has_pledges"):
             return bool(obj.has_pledges)
-        return obj.pledges.exists()
+        return obj.pledges.filter(customer__created_by=obj.created_by).exists()
 
     @staticmethod
     def _value_changed(current, incoming):
@@ -486,6 +491,21 @@ class BusinessSourceSerializer(serializers.ModelSerializer):
 
     def validate_phone(self, value):
         return validate_customer_phone(value)
+
+    def validate_name(self, value):
+        request = self.context.get("request")
+        if request and request.user.is_authenticated:
+            queryset = BusinessSource.objects.filter(
+                created_by=request.user,
+                name__iexact=value,
+            )
+            if self.instance:
+                queryset = queryset.exclude(pk=self.instance.pk)
+            if queryset.exists():
+                raise serializers.ValidationError(
+                    "A business source with this name already exists."
+                )
+        return value
 
     def validate_email(self, value):
         return validate_customer_email(value)
@@ -616,7 +636,12 @@ class BusinessSourceSerializer(serializers.ModelSerializer):
         sync_source_customer(source)
         # Keep the first customer and its source together if either insert fails.
         if initial_customer is not None:
-            Customer.objects.create(business_source=source, customer_type=source.source_type, **initial_customer)
+            Customer.objects.create(
+                business_source=source,
+                created_by=source.created_by,
+                customer_type=source.source_type,
+                **initial_customer,
+            )
         return source
 
     @transaction.atomic
