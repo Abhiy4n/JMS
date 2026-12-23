@@ -98,6 +98,10 @@
   padding-right: 22px;
 }
 
+.amountInWords {
+  margin-top: 8px;
+}
+
 .amountWords {
   display: inline-block;
   flex: 1;

@@ -68,7 +68,7 @@ export default function PledgePaperForm({ pledge, mode = "view", controls }: Pap
             {controls ? controls.address : <FieldValue label="जिल्ला" value={pledge.address} />}
           </div>
           <div className={styles.field}>
-            <span>बस्ने</span>
+            <span>बस्ने मा</span>
             {controls ? controls.customerName : <FieldValue label="बस्ने" value={pledge.customer_name} />}
           </div>
         </div>
@@ -85,7 +85,7 @@ export default function PledgePaperForm({ pledge, mode = "view", controls }: Pap
               <span>लिएको रकम रु.</span>
               {controls ? controls.principalAmount : <FieldValue label="लिएको रकम" value={pledge.principal_amount} />}
             </div>
-            <div className={styles.field}>
+            <div className={`${styles.field} ${styles.amountInWords}`}>
               <span>अङ्कमा</span>
               <output className={styles.amountWords} aria-live={controls ? "polite" : undefined}>
                 {amountWords || <Blank label="रकम अक्षरमा" />}
